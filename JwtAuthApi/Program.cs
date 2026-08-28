@@ -1,6 +1,7 @@
 ﻿using JwtAuthApi;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
@@ -53,5 +54,13 @@ app.MapGet("/weather", () =>
         City = "Berlin"
     };
 }).RequireAuthorization();
+app.MapPost("/login", (JwtTokenGenerator tokenGenerator) =>
+{
+    var token = tokenGenerator.GenerateToken("alaa");
+    return Results.Ok(new
+    {
+        Token = token
+    });
+});
 
 app.Run();
