@@ -35,27 +35,31 @@ public class JwtTokenGenerator
         return new JwtSecurityTokenHandler().WriteToken(token);
         
     }
-
-    public ClaimsPrincipal ValidateToken(string token)
+    public TokenValidationParameters GetValidationParameters()
     {
-        var validationParameters = new TokenValidationParameters
+        return new TokenValidationParameters
         {
             ValidateAudience = true,
-            ValidAudience =  _audience,
-            
-            ValidateIssuer =  true,
+            ValidAudience = _audience,
+
+            ValidateIssuer = true,
             ValidIssuer = _issuer,
-            
-            ValidateIssuerSigningKey =  true,
+
+            ValidateIssuerSigningKey = true,
             IssuerSigningKey = _securityKey,
-            
-            ValidAlgorithms = new[]{SecurityAlgorithms.HmacSha256},
-            
+
+            ValidAlgorithms = new[]
+            {
+                SecurityAlgorithms.HmacSha256
+            },
+
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
+    }
+    public ClaimsPrincipal ValidateToken(string token)
+    {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var principal = tokenHandler.ValidateToken(token, validationParameters, out _);
-        return principal;
+        return tokenHandler.ValidateToken(token, GetValidationParameters(), out _);
     }
 }
