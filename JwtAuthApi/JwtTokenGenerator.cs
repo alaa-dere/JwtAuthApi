@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace JwtAuthApi;
 
-public class JwtTokenGenerator
+public class JwtTokenGenerator : IJwtTokenGenerator
 {
     private readonly string _issuer;
     private readonly string _audience;
