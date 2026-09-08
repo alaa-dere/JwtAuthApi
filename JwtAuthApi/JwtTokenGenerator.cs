@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace JwtAuthApi;
 
@@ -11,12 +12,12 @@ public class JwtTokenGenerator : IJwtTokenGenerator
     private readonly string _audience;
     private readonly SymmetricSecurityKey _securityKey;
     
-    public JwtTokenGenerator(IConfiguration configuration)
+    public JwtTokenGenerator(IOptions<JwtOptions> options)
     {
-        var secretKey = configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is missing");
-        _issuer = configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("Jwt:Issuer is missing");
-        _audience = configuration["Jwt:Audience"] ?? throw new InvalidOperationException("Jwt:Audience is missing");
-        _securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretKey));
+        var jwtOptions = options.Value;
+        _issuer = jwtOptions.Issuer;
+        _audience = jwtOptions.Audience;
+        _securityKey = new SymmetricSecurityKey(Convert.FromBase64String(jwtOptions.Key));
     }
     
     public string GenerateToken(string username)

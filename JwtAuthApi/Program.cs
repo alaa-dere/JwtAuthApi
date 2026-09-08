@@ -3,28 +3,29 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
-var secretKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is missing");
-var issuer = builder.Configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("Jwt:Issuer is missing");
-var audience = builder.Configuration["Jwt:Audience"] ?? throw new InvalidOperationException("Jwt:Audience is missing");
-var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretKey));
 
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+builder.Services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
     {
+        var jwt = jwtOptions.Value;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = true,
-            ValidAudience = audience,
+            ValidAudience = jwt.Audience,
 
             ValidateIssuer = true,
-            ValidIssuer = issuer,
+            ValidIssuer = jwt.Issuer,
 
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = securityKey,
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwt.Key)),
 
             ValidAlgorithms = new[]
             {
@@ -37,7 +38,6 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
 
 var app = builder.Build();
 
@@ -45,18 +45,22 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/", () => "Welcome to JwtAuthApi!");
+
 app.MapGet("/weather", () =>
-{
-    return new
     {
-        Message = "You are authorised",
-        Temperature = 25,
-        City = "Berlin"
-    };
-}).RequireAuthorization();
-app.MapPost("/login", (JwtTokenGenerator tokenGenerator) =>
+        return new
+        {
+            Message = "You are authorised",
+            Temperature = 25,
+            City = "Berlin"
+        };
+    })
+    .RequireAuthorization();
+
+app.MapPost("/login", (IJwtTokenGenerator tokenGenerator) =>
 {
     var token = tokenGenerator.GenerateToken("alaa");
+
     return Results.Ok(new
     {
         Token = token
